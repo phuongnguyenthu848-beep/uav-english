@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="vi" class="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UAV English Lab</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>tailwind.config = { darkMode: 'class' };</script>
+<style>
+  .link{color:#06b6d4;font-weight:700;padding:0 1px}
+  b.st{color:#0891b2}.dark b.st{color:#22d3ee}
+  .card{@apply rounded-xl}
+</style>
+</head>
+<body class="bg-slate-100 dark:bg-slate-900 text-slate-800 dark:text-slate-200 min-h-screen">
+<div class="max-w-4xl mx-auto p-4">
+  <header class="flex items-center justify-between mb-4">
+    <div>
+      <h1 class="text-2xl font-bold text-cyan-600 dark:text-cyan-400">UAV English Lab</h1>
+      <p class="text-sm text-slate-500 dark:text-slate-400">Daily English for Automation &amp; UAV engineers</p>
+    </div>
+    <div class="flex items-center gap-3">
+      <span id="streak" class="px-3 py-1 rounded-full bg-cyan-600 text-white text-sm font-semibold"></span>
+      <button id="themeBtn" class="px-3 py-1 rounded-lg border border-slate-400 dark:border-slate-600 text-sm">🌓</button>
+    </div>
+  </header>
+  <nav id="dayNav" class="grid grid-cols-4 sm:grid-cols-7 gap-2 mb-4"></nav>
+  <main id="main"></main>
+  <footer class="text-center text-xs text-slate-500 mt-8">Tiến độ được lưu trong localStorage của trình duyệt. Nên dùng Chrome/Edge để có Speech-to-Text.</footer>
+</div>
+
+<script>
+const IPA_NOTE = "";
+const DAYS = [
+{ id:1, title:"UAV Hardware & 4 Basic Movements (Hover, Roll, Pitch, Yaw)", video:"N_XneaFmOmU",
+  script:"A quadcopter uses four **brush**less **mo**tors, and each one is driven by an **E**S**C**. The ESC takes a signal from the **flight** con**trol**ler and_adjusts the **mo**tor speed. To **ho**ver, all four motors spin at_the same speed. To **roll**, one side speeds up and_the other side slows down. To **pitch**, the front or_the back motors change speed. To **yaw**, the clockwise and counter-clockwise pairs spin at different speeds.",
+  qs:["What is the role of the ESC in a quadcopter?","How does a brushless motor differ from a brushed motor?","Explain how a drone performs a yaw movement."],
+  terms:[
+   ["electronic speed controller","/ɪˌlɛkˈtrɒnɪk spiːd kənˈtroʊlər/","The ESC regulates how fast each motor spins."],
+   ["brushless motor","/ˈbrʌʃləs ˈmoʊtər/","A brushless motor lasts longer because it has no friction brushes."],
+   ["hover","/ˈhʌvər/","The drone can hover in place for several minutes."],
+   ["thrust","/θrʌst/","Each propeller produces thrust to lift the frame."],
+   ["airframe","/ˈɛrfreɪm/","A carbon fiber airframe keeps the aircraft light and stiff."]]},
+{ id:2, title:"Natural Connected Speech in Tech Conversations", video:"",
+  script:"Honestly, drones are kind_of everywhere now. Farmers use them a_lot_of times to check their crops. Rescue teams use them to find people, and_it's sort_of amazing how fast they can search an area. I think a_lot_of people still worry about privacy, but kind_of like any new tool, the rules will catch up. Most_of the time, a drone just saves us hours of_hard work.",
+  qs:["What do you think is the most useful application of drones today?","Do you think drones are a risk to privacy? Why or why not?","Which industry will change the most because of drones in the next five years?"],
+  terms:[
+   ["kind of","/ˈkaɪn də/","It's kind of difficult to fly in strong wind."],
+   ["a lot of","/ə ˈlɑː də/","We collected a lot of data during the test flight."],
+   ["sort of","/ˈsɔːr də/","The camera is sort of heavy for this frame."],
+   ["search and rescue","/sɜːrtʃ ən ˈrɛskjuː/","Drones are now common in search and rescue missions."],
+   ["crop monitoring","/krɑːp ˈmɑːnɪtərɪŋ/","Crop monitoring with drones reduces the cost of inspection."]]},
+{ id:3, title:"Flight Controller & Stabilization Sensors (IMU, Gyroscope)", video:"w2itwFJCgFQ",
+  script:"The **flight** con**trol**ler is the **brain** of the drone. It reads data from the **I**M**U**, which includes a **gy**roscope and_an ac**cel**erometer. The gyroscope measures **an**gular velocity, and_the accelerometer measures **lin**ear acceleration. The controller **fuses** these signals to_estimate the drone's at**ti**tude. Before the first flight, you must cal**i**brate the sensors on_a flat surface. Poor cal**i**bration causes drift and_unstable flight.",
+  qs:["What does an IMU measure, and why is it important?","How do you calibrate the accelerometer and gyroscope?","What problems can happen if the sensors are not calibrated correctly?"],
+  terms:[
+   ["inertial measurement unit","/ɪˈnɜːrʃəl ˈmɛʒərmənt ˈjuːnɪt/","The inertial measurement unit tracks rotation and acceleration."],
+   ["gyroscope","/ˈdʒaɪrəskoʊp/","The gyroscope detects how fast the drone is rotating."],
+   ["sensor fusion","/ˈsɛnsər ˈfjuːʒən/","Sensor fusion combines several noisy signals into one estimate."],
+   ["calibration","/ˌkælɪˈbreɪʃən/","Calibration must be done on a level surface."],
+   ["attitude estimation","/ˈætɪtuːd ˌɛstɪˈmeɪʃən/","Attitude estimation runs at a thousand hertz."]]},
+{ id:4, title:"Control Algorithms & Handling Wind Disturbance (PID Tuning)", video:"",
+  script:"A **PID** con**trol**ler has three terms: **pro**portional, **in**tegral, and de**riv**ative. The **P** term reacts to the **cur**rent error. The **I** term removes **steady**-state error over time. The **D** term **damps** os**cil**lation and_predicts the next error. When strong **wind** hits the drone, a high **P** gain causes fast re**sponse**, but too much gain makes it os**cil**late. We tuned the gains in_small steps and_tested each change in_the air.",
+  qs:["Describe a technical problem you solved while tuning a controller.","How does wind disturbance affect the stability of a drone?","What happens if the derivative gain is too high?"],
+  terms:[
+   ["PID tuning","/piː aɪ diː ˈtuːnɪŋ/","PID tuning took us two full days of testing."],
+   ["oscillation","/ˌɑːsɪˈleɪʃən/","High gain caused oscillation around the target angle."],
+   ["steady-state error","/ˈstɛdi steɪt ˈɛrər/","The integral term removes steady-state error."],
+   ["disturbance rejection","/dɪˈstɜːrbəns rɪˈdʒɛkʃən/","Good disturbance rejection keeps the drone stable in gusts."],
+   ["overshoot","/ˈoʊvərʃuːt/","We reduced the overshoot by lowering the P gain."]]},
+{ id:5, title:"Technical Limitations: Battery Endurance vs. Payload", video:"",
+  script:"Every drone designer faces the same **trade**-off. A **big**ger **bat**tery gives more **flight** time, but it_also adds **weight**. More weight means the motors need more **thrust**, so they draw more **cur**rent. At_some point, a larger battery no longer in**creas**es endurance. A heavy **pay**load, like a **ther**mal camera, cuts the flight time even more. Engineers must find the best balance for each mission.",
+  qs:["How does payload weight affect flight time?","What solutions can improve the endurance of a UAV?","If you design a drone for a ninety-minute mission, what would you change first?"],
+  terms:[
+   ["flight endurance","/flaɪt ɪnˈdʊrəns/","Flight endurance drops quickly with a heavy payload."],
+   ["payload capacity","/ˈpeɪloʊd kəˈpæsəti/","The payload capacity of this frame is two kilograms."],
+   ["energy density","/ˈɛnərdʒi ˈdɛnsəti/","Lithium batteries offer high energy density."],
+   ["trade-off","/ˈtreɪd ɔːf/","There is always a trade-off between weight and range."],
+   ["current draw","/ˈkɜːrənt drɔː/","Current draw increases when the drone climbs."]]},
+{ id:6, title:"Autonomous Navigation & Obstacle Avoidance Pitch", video:"",
+  script:"Good **morn**ing, everyone. Today I'd_like to present our **ob**stacle a**void**ance system. It_uses a **li**dar and_a stereo camera to build a **map** in real time. The planner **de**tects an obstacle and_calculates a safe path in_less than fifty milliseconds. As_a result, the drone can **fly** through a forest without **hu**man input. Our tests show a ninety-five percent success rate. Thank you, and_I'm happy to take questions.",
+  qs:["Present your UAV project in two minutes: what problem does it solve?","How does your drone detect and avoid obstacles?","What is the biggest advantage of your system compared with existing solutions?"],
+  terms:[
+   ["obstacle avoidance","/ˈɑːbstəkl əˈvɔɪdəns/","Obstacle avoidance is essential for autonomous flight."],
+   ["path planning","/pæθ ˈplænɪŋ/","Path planning runs on the onboard computer."],
+   ["lidar","/ˈlaɪdɑːr/","The lidar scans the area around the drone."],
+   ["real-time mapping","/ˈriːl taɪm ˈmæpɪŋ/","Real-time mapping helps the drone avoid trees."],
+   ["success rate","/səkˈsɛs reɪt/","Our success rate reached ninety-five percent."]]},
+{ id:7, title:"Weekly Self-Audit & Consolidation", video:"", script:"", qs:[], terms:[] }
+];
+const ENDINGS = [
+ {k:"-s",w:["motors","sensors","gains","drones","batteries"]},
+ {k:"-ed",w:["calibrated","tuned","detected","stabilized","measured"]},
+ {k:"-t",w:["thrust","payload weight","flight","adjust","limit"]}];
+const CHECKS = [
+ "Mình phát âm rõ âm đuôi -s/-es trong 'motors', 'sensors'",
+ "Mình phát âm rõ âm đuôi -ed (/t/, /d/, /ɪd/) trong 'calibrated', 'tuned'",
+ "Mình không nuốt âm -t cuối trong 'thrust', 'flight', 'limit'",
+ "Mình nối âm tự nhiên (kind of, a lot of) khi nói nhanh",
+ "Mình nhấn đúng trọng âm các từ chuyên ngành (IMU, calibration)"];
+
+// ---------- State ----------
+const KEY = "uavEnglishLab.v1";
+let S = { done:{}, notes:{}, vocab:[], videos:{}, checks:{} };
+try { const raw = localStorage.getItem(KEY); if (raw) S = Object.assign(S, JSON.parse(raw)); } catch(e){}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} };
+let cur = 1, rate = 0.85, loopOn = false, loopTok = 0;
+
+const $ = (s) => document.querySelector(s);
+const esc = (t) => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const plain = (t) => t.replace(/\*\*/g,"").replace(/_/g," ");
+const fancy = (t) => esc(t).replace(/\*\*(.+?)\*\*/g,'<b class="st">$1</b>').replace(/_/g,'<span class="link">‿</span>');
+const btn = "px-3 py-1.5 rounded-lg text-sm font-medium transition ";
+const primary = btn + "bg-cyan-600 hover:bg-cyan-500 text-white";
+const ghost = btn + "border border-slate-400 dark:border-slate-600 hover:bg-slate-200 dark:hover:bg-slate-700";
+const box = "bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-4 mb-4 shadow-sm";
+
+// ---------- Helpers ----------
+function ytId(input){
+  const m = String(input).trim().match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-]{11})/);
+  if (m) return m[1];
+  return /^[\w-]{11}$/.test(input.trim()) ? input.trim() : null;
+}
+function streak(){ let n=0; for (let i=1;i<=7;i++){ if (S.done[i]) n++; else break; } return n; }
+function speak(text, r, onend){
+  if (!('speechSynthesis' in window)) { alert("Trình duyệt không hỗ trợ Text-to-Speech."); return; }
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "en-US"; u.rate = r || 1;
+  const v = speechSynthesis.getVoices().find(v => v.lang === "en-US");
+  if (v) u.voice = v;
+  if (onend) u.onend = onend;
+  speechSynthesis.speak(u);
+}
+function stopAll(){ loopTok++; speechSynthesis.cancel(); }
+function sentences(t){ return plain(t).match(/[^.!?]+[.!?]*/g).map(s => s.trim()).filter(Boolean); }
+
+// ---------- Render ----------
+function renderNav(){
+  $("#streak").textContent = "🔥 Streak: " + streak() + " ngày";
+  $("#dayNav").innerHTML = DAYS.map(d => `
+    <button data-day="${d.id}" class="${btn} flex flex-col items-center ${cur===d.id?'bg-cyan-600 text-white':'bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700'}">
+      <span>Day ${d.id}</span>
+      <span class="text-xs ${cur===d.id?'text-cyan-100':(S.done[d.id]?'text-emerald-500':'text-slate-400')}">${S.done[d.id]?'✔ Đã hoàn thành':'Chưa học'}</span>
+    </button>`).join("");
+  document.querySelectorAll("[data-day]").forEach(b => b.onclick = () => { stopAll(); cur = +b.dataset.day; render(); });
+}
+
+function render(){
+  renderNav();
+  const d = DAYS.find(x => x.id === cur);
+  const head = `<div class="${box}">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div><p class="text-xs uppercase tracking-wide text-cyan-600 dark:text-cyan-400">Day ${d.id}</p>
+      <h2 class="text-lg font-bold">${esc(d.title)}</h2></div>
+      <button id="doneBtn" class="${S.done[d.id]?ghost:primary}">${S.done[d.id]?'Bỏ đánh dấu hoàn thành':'Đánh dấu hoàn thành ngày này'}</button>
+    </div></div>`;
+  $("#main").innerHTML = head + (d.id === 7 ? renderDay7() : renderLesson(d)) + renderNotes(d);
+  $("#doneBtn").onclick = () => { S.done[cur] = !S.done[cur]; save(); render(); };
+  const nt = $("#notes"); nt.oninput = () => { S.notes[cur] = nt.value; save(); };
+  d.id === 7 ? bindDay7() : bindLesson(d);
+}
+
+function renderNotes(d){
+  return `<section class="${box}"><h3 class="font-semibold mb-2">📝 Ghi chú cá nhân</h3>
+  <textarea id="notes" rows="3" placeholder="Ghi lại lỗi phát âm, từ mới, điều cần nhớ..." class="w-full rounded-lg p-2 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600">${esc(S.notes[d.id]||"")}</textarea></section>`;
+}
+
+function renderLesson(d){
+  const vid = S.videos[d.id] || d.video;
+  const sents = sentences(d.script);
+  const marked = d.script.match(/[^.!?]+[.!?]*/g).map(s => s.trim()).filter(Boolean);
+  return `
+  <section class="${box}">
+    <h3 class="font-semibold mb-2">🎬 1. Comprehensible Input</h3>
+    ${vid ? `<div class="aspect-video rounded-lg overflow-hidden bg-black"><iframe class="w-full h-full" src="https://www.youtube.com/embed/${vid}" title="YouTube video" allow="accelerometer; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>`
+    : `<div class="aspect-video rounded-lg bg-slate-200 dark:bg-slate-900 flex items-center justify-center text-sm text-slate-500 p-4 text-center">Chưa có video cho ngày này. Hãy dán link YouTube bên dưới.</div>`}
+    <div class="flex flex-col sm:flex-row gap-2 mt-3">
+      <input id="ytIn" placeholder="Dán link YouTube (https://youtu.be/...)" class="flex-1 rounded-lg p-2 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600">
+      <button id="ytBtn" class="${primary}">Dùng video này</button>
+      ${S.videos[d.id] ? `<button id="ytReset" class="${ghost}">Khôi phục mặc định</button>` : ''}
+    </div>
+    <p id="ytErr" class="text-xs text-red-500 mt-1"></p>
+  </section>
+
+  <section class="${box}">
+    <h3 class="font-semibold mb-1">🗣️ 2. Shadowing</h3>
+    <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">Từ <b class="st">in đậm</b> = trọng âm; <span class="link">‿</span> = nối âm. Bấm vào từng câu để nghe và nhại theo.</p>
+    <div class="flex flex-wrap items-center gap-2 mb-3">
+      <button id="playAll" class="${primary}">▶ Nghe cả đoạn</button>
+      <button id="stopBtn" class="${ghost}">■ Dừng</button>
+      ${[0.75,0.85,1.0].map(r => `<button data-rate="${r}" class="rateBtn ${btn} ${r===rate?'bg-cyan-600 text-white':'border border-slate-400 dark:border-slate-600'}">${r}x</button>`).join("")}
+      <button id="loopBtn" class="${btn} ${loopOn?'bg-cyan-600 text-white':'border border-slate-400 dark:border-slate-600'}">🔁 Đọc lặp lại: ${loopOn?'BẬT':'TẮT'}</button>
+    </div>
+    <div class="space-y-1 leading-relaxed text-lg">
+      ${marked.map((s,i) => `<p><button data-s="${i}" class="sBtn text-left rounded px-2 py-1 hover:bg-cyan-100 dark:hover:bg-slate-700 w-full">${fancy(s)}</button></p>`).join("")}
+    </div>
+  </section>
+
+  <section class="${box}">
+    <h3 class="font-semibold mb-3">🎤 3. Output Reflex &amp; Pronunciation Check</h3>
+    <p id="sttWarn" class="text-xs text-amber-500 mb-2 hidden">Trình duyệt này không hỗ trợ Speech-to-Text. Hãy dùng Chrome hoặc Edge.</p>
+    ${d.qs.map((q,i) => `
+    <div class="mb-4 p-3 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+      <p class="font-medium mb-2">${i+1}. ${esc(q)}</p>
+      <div class="flex flex-wrap gap-2 mb-2">
+        <button data-q="${i}" class="qSpeak ${ghost}">🔊 Nghe câu hỏi</button>
+        <button data-q="${i}" class="sttBtn ${primary}">🎙️ Bấm để nói</button>
+        <button data-q="${i}" class="recBtn ${ghost}">⏺ Thu âm</button>
+      </div>
+      <div id="stt${i}" class="min-h-[2.5rem] rounded p-2 text-sm bg-white dark:bg-slate-800 border border-dashed border-slate-300 dark:border-slate-600 text-slate-500">Lời bạn nói sẽ hiện ở đây...</div>
+      <audio id="aud${i}" controls class="mt-2 w-full hidden"></audio>
+    </div>`).join("")}
+  </section>
+
+  <section class="${box}">
+    <h3 class="font-semibold mb-3">📒 4. UAV Glossary</h3>
+    <div class="grid gap-3 sm:grid-cols-2">
+    ${d.terms.map((t,i) => { const saved = S.vocab.some(v => v.t === t[0]); return `
+      <div class="p-3 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+        <div class="flex items-start justify-between gap-2">
+          <div><p class="font-bold text-cyan-600 dark:text-cyan-400">${esc(t[0])}</p><p class="text-sm text-slate-500">${esc(t[1])}</p></div>
+          <button data-t="${i}" class="tSpeak ${ghost}" title="Nghe">🔊</button>
+        </div>
+        <p class="text-sm italic mt-2">"${esc(t[2])}"</p>
+        <button data-t="${i}" class="tSave ${btn} mt-2 ${saved?'bg-emerald-600 text-white':'border border-cyan-600 text-cyan-600 dark:text-cyan-400'}">${saved?'✔ Đã lưu':'+ Lưu vào kho ôn tập'}</button>
+      </div>`; }).join("")}
+    </div>
+  </section>`;
+}
+
+function bindLesson(d){
+  const marked = d.script.match(/[^.!?]+[.!?]*/g).map(s => s.trim()).filter(Boolean);
+  const sents = marked.map(plain);
+  // video
+  $("#ytBtn").onclick = () => {
+    const id = ytId($("#ytIn").value);
+    if (!id) { $("#ytErr").textContent = "Link YouTube không hợp lệ."; return; }
+    S.videos[cur] = id; save(); render();
+  };
+  if ($("#ytReset")) $("#ytReset").onclick = () => { delete S.videos[cur]; save(); render(); };
+  // shadowing
+  const playSentence = (i, tok) => {
+    speak(sents[i], rate, () => { if (loopOn && tok === loopTok) playSentence(i, tok); });
+  };
+  document.querySelectorAll(".sBtn").forEach(b => b.onclick = () => { stopAll(); const t = loopTok; playSentence(+b.dataset.s, t); });
+  $("#playAll").onclick = () => { stopAll(); const t = loopTok;
+    const run = () => speak(sents.join(" "), rate, () => { if (loopOn && t === loopTok) run(); }); run(); };
+  $("#stopBtn").onclick = stopAll;
+  document.querySelectorAll(".rateBtn").forEach(b => b.onclick = () => { rate = +b.dataset.rate; document.querySelectorAll(".rateBtn").forEach(x => { const on = +x.dataset.rate === rate; x.className = "rateBtn " + btn + (on ? "bg-cyan-600 text-white" : "border border-slate-400 dark:border-slate-600"); }); });
+  $("#loopBtn").onclick = () => { loopOn = !loopOn; if (!loopOn) loopTok++; $("#loopBtn").textContent = "🔁 Đọc lặp lại: " + (loopOn ? "BẬT" : "TẮT"); $("#loopBtn").className = btn + (loopOn ? "bg-cyan-600 text-white" : "border border-slate-400 dark:border-slate-600"); };
+  // questions
+  document.querySelectorAll(".qSpeak").forEach(b => b.onclick = () => { stopAll(); speak(d.qs[+b.dataset.q], 0.9); });
+  // STT
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) $("#sttWarn").classList.remove("hidden");
+  let rec = null;
+  document.querySelectorAll(".sttBtn").forEach(b => b.onclick = () => {
+    if (!SR) return;
+    const out = $("#stt" + b.dataset.q);
+    if (rec) { rec.stop(); return; }
+    stopAll();
+    rec = new SR(); rec.lang = "en-US"; rec.interimResults = true; rec.continuous = true;
+    let finalT = "";
+    b.textContent = "■ Dừng nghe"; out.textContent = "Đang nghe...";
+    rec.onresult = (e) => {
+      let interim = "";
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        if (e.results[i].isFinal) finalT += e.results[i][0].transcript + " "; else interim += e.results[i][0].transcript;
+      }
+      out.innerHTML = `<span class="text-slate-800 dark:text-slate-100">${esc(finalT)}</span><span class="text-slate-400">${esc(interim)}</span>`;
+    };
+    rec.onerror = (e) => { out.textContent = "Lỗi nhận diện: " + e.error + " (kiểm tra quyền micro)"; };
+    rec.onend = () => { rec = null; b.textContent = "🎙️ Bấm để nói"; if (!finalT && out.textContent === "Đang nghe...") out.textContent = "Không nghe thấy gì. Hãy thử lại."; };
+    try { rec.start(); } catch(e) { rec = null; b.textContent = "🎙️ Bấm để nói"; }
+  });
+  // MediaRecorder
+  let mr = null, chunks = [];
+  document.querySelectorAll(".recBtn").forEach(b => b.onclick = async () => {
+    if (mr && mr.state === "recording") { mr.stop(); return; }
+    if (!navigator.mediaDevices || !window.MediaRecorder) { alert("Trình duyệt không hỗ trợ thu âm."); return; }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      mr = new MediaRecorder(stream); chunks = [];
+      const aud = $("#aud" + b.dataset.q);
+      mr.ondataavailable = e => chunks.push(e.data);
+      mr.onstop = () => {
+        stream.getTracks().forEach(t => t.stop());
+        aud.src = URL.createObjectURL(new Blob(chunks, { type: mr.mimeType || "audio/webm" }));
+        aud.classList.remove("hidden"); aud.play();
+        b.textContent = "⏺ Thu âm lại"; b.className = "recBtn " + ghost;
+      };
+      mr.start(); b.textContent = "■ Dừng & nghe lại"; b.className = "recBtn " + btn + "bg-red-600 text-white";
+    } catch (err) { alert("Không truy cập được micro: " + err.message); }
+  });
+  // glossary
+  document.querySelectorAll(".tSpeak").forEach(b => b.onclick = () => { stopAll(); const t = d.terms[+b.dataset.t]; speak(t[0] + ". " + t[2], 0.9); });
+  document.querySelectorAll(".tSave").forEach(b => b.onclick = () => {
+    const t = d.terms[+b.dataset.t];
+    const idx = S.vocab.findIndex(v => v.t === t[0]);
+    if (idx >= 0) S.vocab.splice(idx, 1); else S.vocab.push({ t: t[0], ipa: t[1], ex: t[2], day: d.id });
+    save(); render();
+  });
+}
+
+function renderDay7(){
+  const doneN = Object.values(S.done).filter(Boolean).length;
+  return `
+  <section class="${box}">
+    <h3 class="font-semibold mb-2">📊 Tổng kết tuần</h3>
+    <p class="text-sm">Đã hoàn thành <b>${doneN}</b>/7 ngày · Streak hiện tại: <b>${streak()}</b> · Từ vựng đã lưu: <b>${S.vocab.length}</b></p>
+    <div class="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded mt-2"><div class="h-2 bg-cyan-500 rounded" style="width:${doneN/7*100}%"></div></div>
+  </section>
+  <section class="${box}">
+    <h3 class="font-semibold mb-3">📒 Kho ôn tập (${S.vocab.length})</h3>
+    ${S.vocab.length ? `<div class="grid gap-3 sm:grid-cols-2">${S.vocab.map((v,i) => `
+      <div class="p-3 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+        <div class="flex justify-between gap-2"><div><p class="font-bold text-cyan-600 dark:text-cyan-400">${esc(v.t)} <span class="text-xs text-slate-400">· Day ${v.day}</span></p><p class="text-sm text-slate-500">${esc(v.ipa)}</p></div>
+        <div class="flex gap-1"><button data-v="${i}" class="vSpeak ${ghost}">🔊</button><button data-v="${i}" class="vDel ${ghost}">✕</button></div></div>
+        <p class="text-sm italic mt-1">"${esc(v.ex)}"</p>
+        <button data-v="${i}" class="vHide ${btn} mt-2 border border-slate-400 dark:border-slate-600">Tự kiểm tra: che từ</button>
+      </div>`).join("")}</div>
+      <button id="quizAll" class="${primary} mt-3">🔊 Nghe lần lượt tất cả từ</button>`
+    : `<p class="text-sm text-slate-500">Chưa có từ nào. Hãy lưu từ ở các ngày 1–6 bằng nút "Lưu vào kho ôn tập".</p>`}
+  </section>
+  <section class="${box}">
+    <h3 class="font-semibold mb-3">✅ Checklist tự rà soát phát âm âm đuôi (-s, -ed, -t)</h3>
+    <div class="space-y-2 mb-4">${CHECKS.map((c,i) => `
+      <label class="flex items-start gap-2 text-sm cursor-pointer"><input type="checkbox" data-c="${i}" class="mt-1 chk" ${S.checks[i]?'checked':''}> <span>${esc(c)}</span></label>`).join("")}</div>
+    <p class="text-sm font-medium mb-2">Luyện tập nhanh: bấm để nghe, rồi tự nói lại và thu âm bằng micro.</p>
+    ${ENDINGS.map(e => `<div class="mb-2"><span class="font-bold text-cyan-600 dark:text-cyan-400 mr-2">${e.k}</span>${e.w.map(w => `<button class="eSpeak ${btn} border border-slate-400 dark:border-slate-600 mr-1 mb-1">${esc(w)}</button>`).join("")}</div>`).join("")}
+    <div class="flex flex-wrap gap-2 mt-3">
+      <button id="eRec" class="${ghost}">⏺ Thu âm bài tự đọc</button>
+    </div>
+    <audio id="eAud" controls class="mt-2 w-full hidden"></audio>
+  </section>`;
+}
+
+function bindDay7(){
+  document.querySelectorAll(".vSpeak").forEach(b => b.onclick = () => { const v = S.vocab[+b.dataset.v]; speak(v.t + ". " + v.ex, 0.9); });
+  document.querySelectorAll(".vDel").forEach(b => b.onclick = () => { S.vocab.splice(+b.dataset.v, 1); save(); render(); });
+  document.querySelectorAll(".vHide").forEach(b => b.onclick = () => {
+    const p = b.parentElement.querySelector("p.font-bold"); p.style.filter = p.style.filter ? "" : "blur(6px)";
+  });
+  if ($("#quizAll")) $("#quizAll").onclick = () => {
+    stopAll(); const t = loopTok; let i = 0;
+    const next = () => { if (i >= S.vocab.length || t !== loopTok) return; speak(S.vocab[i++].t, 0.85, () => setTimeout(next, 1500)); };
+    next();
+  };
+  document.querySelectorAll(".chk").forEach(c => c.onchange = () => { S.checks[c.dataset.c] = c.checked; save(); });
+  document.querySelectorAll(".eSpeak").forEach(b => b.onclick = () => { stopAll(); speak(b.textContent, 0.8); });
+  let mr = null, chunks = [];
+  $("#eRec").onclick = async () => {
+    const b = $("#eRec");
+    if (mr && mr.state === "recording") { mr.stop(); return; }
+    if (!navigator.mediaDevices || !window.MediaRecorder) { alert("Trình duyệt không hỗ trợ thu âm."); return; }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      mr = new MediaRecorder(stream); chunks = [];
+      mr.ondataavailable = e => chunks.push(e.data);
+      mr.onstop = () => {
+        stream.getTracks().forEach(t => t.stop());
+        const a = $("#eAud"); a.src = URL.createObjectURL(new Blob(chunks, { type: mr.mimeType || "audio/webm" }));
+        a.classList.remove("hidden"); a.play(); b.textContent = "⏺ Thu âm lại";
+      };
+      mr.start(); b.textContent = "■ Dừng & nghe lại";
+    } catch (err) { alert("Không truy cập được micro: " + err.message); }
+  };
+}
+
+// ---------- Theme & init ----------
+const THEME_KEY = "uavEnglishLab.theme";
+try { if (localStorage.getItem(THEME_KEY) === "light") document.documentElement.classList.remove("dark"); } catch(e){}
+$("#themeBtn").onclick = () => {
+  const dark = document.documentElement.classList.toggle("dark");
+  try { localStorage.setItem(THEME_KEY, dark ? "dark" : "light"); } catch(e){}
+};
+if ('speechSynthesis' in window) speechSynthesis.onvoiceschanged = () => {};
+const firstOpen = DAYS.find(d => !S.done[d.id]);
+cur = firstOpen ? firstOpen.id : 7;
+render();
+</script>
+</body>
+</html>
